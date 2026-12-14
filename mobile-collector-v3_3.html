@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>تحصيل الدش — التليفون</title>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #cbd5e1;
+            --primary: #1d4ed8;
+            --green: #059669;
+            --green-bg: #ecfdf5;
+            --green-border: #a7f3d0;
+            --red: #dc2626;
+            --red-bg: #fef2f2;
+            --red-border: #fecaca;
+            --amber-bg: #fffbeb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            padding-bottom: 72px;
+        }
+        .header {
+            position: sticky; top: 0; z-index: 30;
+            background: #0f172a; color: #fff;
+            padding: 10px 12px;
+        }
+        .header-top {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            margin-bottom: 8px;
+        }
+        .header-top h1 { font-size: 15.5px; font-weight: 800; }
+        .month-sel {
+            background: #1e293b; color: #fff; border: 1px solid #475569;
+            border-radius: 8px; padding: 5px 8px; font-size: 13px; font-weight: 800;
+        }
+        .search-row { display: flex; gap: 6px; }
+        .search-inp {
+            flex: 1; padding: 9px 11px; border-radius: 9px; border: none;
+            font-size: 14px; background: #fff; color: #0f172a;
+        }
+        .area-sel {
+            max-width: 130px; padding: 8px; border-radius: 9px; border: none;
+            font-size: 12.5px; font-weight: 700; background: #e2e8f0; color: #0f172a;
+        }
+        .stats-bar {
+            display: flex; justify-content: space-between; gap: 6px;
+            background: #fff; padding: 8px 12px; border-bottom: 1px solid var(--border);
+            font-size: 12px; font-weight: 800;
+        }
+        .filter-tabs {
+            display: flex; gap: 6px; padding: 8px 12px 2px;
+        }
+        .tab {
+            flex: 1; padding: 7px 4px; border-radius: 8px; border: 1px solid var(--border);
+            background: #fff; font-size: 12px; font-weight: 800; color: #334155; text-align: center;
+        }
+        .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .list { padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+        .card {
+            background: var(--card); border-radius: 11px; padding: 11px 12px;
+            border: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .card.paid { background: var(--green-bg); border-color: var(--green-border); }
+        .card-info { flex: 1; min-width: 0; }
+        .card-name { font-size: 14.5px; font-weight: 800; margin-bottom: 2px; }
+        .card-serial { color: var(--muted); font-size: 12px; margin-left: 4px; }
+        .card-meta { font-size: 11.5px; color: var(--muted); }
+        .card-debt { font-size: 11.5px; font-weight: 800; color: var(--red); margin-top: 3px; }
+        .card-ok { font-size: 11.5px; font-weight: 800; color: var(--green); margin-top: 3px; }
+        .card-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .pay-btn {
+            min-width: 92px; padding: 11px 10px; border-radius: 10px; border: none;
+            font-size: 13px; font-weight: 800; cursor: pointer; text-align: center;
+        }
+        .pay-btn.unpaid { background: var(--primary); color: #fff; }
+        .pay-btn.done { background: var(--green); color: #fff; }
+        .del-btn {
+            padding: 10px 9px; border-radius: 10px;
+            border: 1px solid var(--red-border);
+            background: var(--red-bg); color: var(--red);
+            font-size: 13px; font-weight: 800; cursor: pointer; line-height: 1;
+        }
+        .bottom-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+            background: #fff; border-top: 1px solid var(--border);
+            padding: 8px 12px; display: flex; gap: 8px;
+        }
+        .b-btn {
+            flex: 1; padding: 10px 8px; border-radius: 9px; border: 1px solid var(--border);
+            font-size: 12.5px; font-weight: 800; text-align: center; cursor: pointer;
+            background: #f8fafc; color: #0f172a;
+        }
+        .b-btn.export { background: #0f172a; color: #fff; border-color: #0f172a; }
+        .empty-box {
+            text-align: center; padding: 30px 16px; background: #fff;
+            border-radius: 12px; border: 1px dashed var(--border); margin: 12px;
+            font-size: 13.5px; font-weight: 700; color: var(--muted);
+        }
+        .toast {
+            position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+            background: #0f172a; color: #fff; padding: 7px 14px; border-radius: 20px;
+            font-size: 12px; font-weight: 800; z-index: 50; display: none;
+        }
+        .toast.show { display: block; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-top">
+            <h1>📡 تحصيل الدش (التليفون)</h1>
+            <select id="m-month" class="month-sel"></select>
+        </div>
+        <div class="search-row">
+            <input type="text" id="m-search" class="search-inp" placeholder="🔍 ابحث بالرقم أو الاسم أو العمارة...">
+            <select id="m-area" class="area-sel"><option value="__ALL__">كل العمارات</option></select>
+        </div>
+    </div>
+
+    <div class="stats-bar">
+        <span>العدد: <strong id="s-cnt">0</strong></span>
+        <span style="color:var(--green);">حصّلت: <strong id="s-col">0 ج.م</strong></span>
+        <span style="color:var(--red);">متبقي: <strong id="s-due">0 ج.م</strong></span>
+    </div>
+
+    <div class="filter-tabs">
+        <button type="button" class="tab active" data-f="all">الكل</button>
+        <button type="button" class="tab" data-f="unpaid">لم يسدد الشهر</button>
+        <button type="button" class="tab" data-f="paid">سدد الشهر</button>
+    </div>
+
+    <div id="m-list" class="list"></div>
+
+    <div class="bottom-bar">
+        <label class="b-btn">
+            📥 استيراد ملف
+            <input type="file" id="m-import" accept="*/*" style="display:none;">
+        </label>
+        <button type="button" id="m-open-paste" class="b-btn">📋 لصق أسماء</button>
+        <button type="button" id="m-export" class="b-btn export">📤 تصدير</button>
+    </div>
+
+    <div id="paste-sheet" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.6); z-index:60; align-items:center; justify-content:center; padding:14px;">
+        <div style="background:#fff; border-radius:12px; width:100%; max-width:460px; padding:14px;">
+            <div style="font-size:14.5px; font-weight:800; margin-bottom:6px;">📋 لصق الأسماء مباشرة</div>
+            <div style="font-size:11.5px; color:#64748b; margin-bottom:8px;">اكتب أو الصق الأسماء (كل اسم في سطر) أو الصق محتوى ملف النسخة الاحتياطية:</div>
+            <textarea id="m-paste-area" rows="7" style="width:100%; padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-family:inherit; font-size:13px;" placeholder="أحمد محمد - 010... - عمارة 1&#10;محمود علي - عمارة 2"></textarea>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+                <button type="button" id="m-cancel-paste" style="flex:1; padding:9px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; font-weight:800;">إلغاء</button>
+                <button type="button" id="m-save-paste" style="flex:1; padding:9px; border-radius:8px; border:none; background:#1d4ed8; color:#fff; font-weight:800;">✔ تحميل الأسماء</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">✔ تم الحفظ</div>
+
+    <script>
+        (function() {
+            const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+            const STORAGE_KEY = "satellite_tv_mobile_collector_v1";
+
+            let state = {
+                monthlyFee: 40,
+                activeBillingMonth: new Date().getMonth(),
+                subscribers: []
+            };
+            let filterMode = "all";
+            let areaFilter = "__ALL__";
+            let toastTimer = null;
+
+            function toast(msg) {
+                const el = document.getElementById("toast");
+                el.textContent = msg;
+                el.classList.add("show");
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
+            }
+
+            function esc(s) {
+                return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+            }
+
+            function getFee(sub) {
+                return (sub && sub.customFee > 0) ? sub.customFee : state.monthlyFee;
+            }
+
+            function getArea(note) {
+                const clean = String(note || "").trim();
+                return clean ? clean.split(/[-–—،,]/)[0].trim() : "";
+            }
+
+            function calcDue(sub) {
+                const fee = getFee(sub);
+                const cutoff = state.activeBillingMonth;
+                let paid = 0;
+                for (let i = 0; i < 12; i++) paid += (sub.payments[i] || 0);
+                const diff = paid - (cutoff + 1) * fee;
+                return diff < 0 ? -diff : 0;
+            }
+
+            function saveLocal() {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            }
+
+            function loadLocal() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const p = JSON.parse(raw);
+                        if (p && Array.isArray(p.subscribers)) {
+                            state.monthlyFee = Math.max(1, Math.round(Number(p.monthlyFee) || 40));
+                            const bm = Number(p.activeBillingMonth);
+                            state.activeBillingMonth = (Number.isInteger(bm) && bm >= 0 && bm <= 11) ? bm : new Date().getMonth();
+                            state.subscribers = p.subscribers;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            function refreshControls() {
+                const mSel = document.getElementById("m-month");
+                mSel.innerHTML = MONTHS.map((m, i) => '<option value="' + i + '">' + m + '</option>').join("");
+                mSel.value = String(state.activeBillingMonth);
+
+                const set = new Set();
+                state.subscribers.forEach(s => { const a = getArea(s.note); if (a) set.add(a); });
+                const sorted = Array.from(set).sort((a, b) => a.localeCompare(b, "ar"));
+                const aSel = document.getElementById("m-area");
+                aSel.innerHTML = '<option value="__ALL__">كل العمارات</option>' +
+                    sorted.map(a => '<option value="' + esc(a) + '">' + esc(a) + '</option>').join("");
+                aSel.value = Array.from(aSel.options).some(o => o.value === areaFilter) ? areaFilter : "__ALL__";
+                areaFilter = aSel.value;
+            }
+
+            function render() {
+                const mIdx = state.activeBillingMonth;
+                const q = document.getElementById("m-search").value.trim().toLowerCase();
+                const isNum = q !== "" && /^[0-9]+$/.test(q);
+                let colTotal = 0, dueTotal = 0;
+
+                for (let i = 0; i < state.subscribers.length; i++) {
+                    const s = state.subscribers[i];
+                    colTotal += (s.payments[mIdx] || 0);
+                    dueTotal += calcDue(s);
+                }
+
+                document.getElementById("s-cnt").textContent = state.subscribers.length;
+                document.getElementById("s-col").textContent = colTotal + " ج.م";
+                document.getElementById("s-due").textContent = dueTotal + " ج.م";
+
+                const listEl = document.getElementById("m-list");
+                if (state.subscribers.length === 0) {
+                    listEl.innerHTML = '<div class="empty-box">اضغط على <strong>"📥 استيراد من الكمبيوتر"</strong> بالأسفل واختر ملف النسخة الاحتياطية (.json) لتحميل الأسماء فوراً.</div>';
+                    return;
+                }
+
+                const cards = [];
+                for (let i = 0; i < state.subscribers.length; i++) {
+                    const sub = state.subscribers[i];
+                    const serial = String(i + 1);
+                    const phone = sub.phone || "";
+                    const note = sub.note || "";
+
+                    if (q) {
+                        if (isNum) {
+                            if (serial !== q && !phone.includes(q) && !note.includes(q)) continue;
+                        } else {
+                            if (!sub.name.toLowerCase().includes(q) && !phone.includes(q) && !note.toLowerCase().includes(q)) continue;
+                        }
+                    }
+                    if (areaFilter !== "__ALL__" && getArea(note) !== areaFilter) continue;
+
+                    const fee = getFee(sub);
+                    const paidMonth = sub.payments[mIdx] || 0;
+                    const isPaidMonth = paidMonth >= fee;
+
+                    if (filterMode === "unpaid" && isPaidMonth) continue;
+                    if (filterMode === "paid" && !isPaidMonth) continue;
+
+                    const due = calcDue(sub);
+                    const meta = [note, phone].filter(Boolean).join(" • ");
+
+                    cards.push(
+                        '<div class="card ' + (isPaidMonth ? 'paid' : '') + '">' +
+                            '<div class="card-info">' +
+                                '<div class="card-name"><span class="card-serial">#' + serial + '</span>' + esc(sub.name) + '</div>' +
+                                (meta ? '<div class="card-meta">' + esc(meta) + '</div>' : '') +
+                                (due > 0
+                                    ? '<div class="card-debt">عليه متأخرات: ' + due + ' ج.م</div>'
+                                    : '<div class="card-ok">✔ خالص</div>') +
+                            '</div>' +
+                            '<div class="card-actions">' +
+                                '<button type="button" class="pay-btn ' + (isPaidMonth ? 'done' : 'unpaid') + '" data-idx="' + i + '">' +
+                                    (isPaidMonth ? ('✔ تم (' + paidMonth + ')') : ('تحصيل ' + fee + ' ج.م')) +
+                                '</button>' +
+                                '<button type="button" class="del-btn" data-del="' + i + '" title="حذف المشترك" aria-label="حذف المشترك">🗑</button>' +
+                            '</div>' +
+                        '</div>'
+                    );
+                }
+
+                listEl.innerHTML = cards.length
+                    ? cards.join("")
+                    : '<div class="empty-box">لا يوجد مشتركين مطابقين للبحث</div>';
+            }
+
+            document.getElementById("m-list").addEventListener("click", function(e) {
+                const delBtn = e.target.closest("button[data-del]");
+                if (delBtn) {
+                    const delIdx = Number(delBtn.getAttribute("data-del"));
+                    const target = state.subscribers[delIdx];
+                    if (!target) return;
+                    const ok = confirm("هل تريد حذف المشترك \"" + (target.name || "") + "\" نهائياً من القائمة؟");
+                    if (!ok) return;
+                    state.subscribers.splice(delIdx, 1);
+                    saveLocal();
+                    refreshControls();
+                    render();
+                    toast("🗑 تم حذف " + (target.name || "المشترك"));
+                    return;
+                }
+
+                const btn = e.target.closest("button[data-idx]");
+                if (!btn) return;
+                const idx = Number(btn.getAttribute("data-idx"));
+                const sub = state.subscribers[idx];
+                if (!sub) return;
+                const mIdx = state.activeBillingMonth;
+                const fee = getFee(sub);
+                const cur = sub.payments[mIdx] || 0;
+                sub.payments[mIdx] = cur >= fee ? 0 : fee;
+                saveLocal();
+                render();
+                toast(sub.payments[mIdx] > 0 ? ("✔ تم تحصيل " + sub.name) : ("↩ تم إلغاء دفع " + sub.name));
+            });
+
+            document.getElementById("m-month").addEventListener("change", function() {
+                state.activeBillingMonth = Number(this.value);
+                saveLocal();
+                render();
+            });
+
+            document.getElementById("m-area").addEventListener("change", function() {
+                areaFilter = this.value;
+                render();
+            });
+
+            document.getElementById("m-search").addEventListener("input", render);
+
+            document.querySelectorAll(".tab").forEach(t => {
+                t.addEventListener("click", function() {
+                    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+                    this.classList.add("active");
+                    filterMode = this.getAttribute("data-f");
+                    render();
+                });
+            });
+
+            function parseTextLinesToSubscribers(rawText) {
+                const lines = String(rawText || "").split(/\r?\n/);
+                const list = [];
+                lines.forEach((line, idx) => {
+                    const t = line.trim();
+                    if (!t) return;
+                    let parts = t.split(/\t+|\s*[-–—|،,]\s*/).map(x => x.trim()).filter(Boolean);
+                    if (parts.length > 1 && /^[0-9]+$/.test(parts[0])) parts.shift();
+                    let name = parts[0] || "", phone = "", notes = [];
+                    for (let i = 1; i < parts.length; i++) {
+                        const digits = parts[i].replace(/\D/g, "");
+                        if (!phone && /^01[0125]\d{8}$/.test(digits)) phone = digits;
+                        else notes.push(parts[i]);
+                    }
+                    if (!name) return;
+                    list.push({
+                        id: Date.now() + idx + Math.random(),
+                        name: name,
+                        phone: phone,
+                        note: notes.join(" - "),
+                        customFee: 0,
+                        payments: Array(12).fill(0)
+                    });
+                });
+                return list;
+            }
+
+            document.getElementById("m-import").addEventListener("change", function(e) {
+                const f = e.target.files && e.target.files[0];
+                if (!f) return;
+                const r = new FileReader();
+                r.onload = function(ev) {
+                    const ok = applyImportedRawText(ev.target.result);
+                    if (!ok) {
+                        alert("تعذر قراءة أسماء من الملف المختار — جرّب زر (لصق أسماء)");
+                    }
+                    e.target.value = "";
+                };
+                r.onerror = function() {
+                    alert("تعذر قراءة الملف من الهاتف");
+                    e.target.value = "";
+                };
+                r.readAsText(f, "UTF-8");
+            });
+
+            document.getElementById("m-export").addEventListener("click", function() {
+                if (!state.subscribers.length) return alert("لا يوجد بيانات لتصديرها");
+                const blob = new Blob([JSON.stringify(state)], { type: "application/json" });
+                const a = document.createElement("a");
+                a.href = URL.createObjectURL(blob);
+                a.download = "تحصيل_التليفون_" + new Date().toISOString().slice(0, 10) + ".json";
+                a.click();
+                toast("📤 تم تجهيز ملف التحصيل للكمبيوتر");
+            });
+
+
+            function applyImportedRawText(raw) {
+                const text = String(raw || "").replace(/^\uFEFF/, "").trim();
+                if (!text) return false;
+                try {
+                    const data = JSON.parse(text);
+                    if (data && Array.isArray(data.subscribers)) {
+                        state.monthlyFee = Math.max(1, Math.round(Number(data.monthlyFee) || 40));
+                        const bm = Number(data.activeBillingMonth);
+                        if (Number.isInteger(bm) && bm >= 0 && bm <= 11) state.activeBillingMonth = bm;
+                        state.subscribers = data.subscribers.map(s => ({
+                            id: s.id || (Date.now() + Math.random()),
+                            name: s.name || "",
+                            phone: s.phone || "",
+                            note: s.note || "",
+                            customFee: (Number(s.customFee) > 0) ? Math.round(Number(s.customFee)) : 0,
+                            payments: Array.isArray(s.payments) ? s.payments.map(v => Number(v) || 0) : Array(12).fill(0)
+                        }));
+                        saveLocal();
+                        refreshControls();
+                        render();
+                        toast("✔ تم تحميل " + state.subscribers.length + " مشترك");
+                        return true;
+                    }
+                    if (Array.isArray(data)) {
+                        state.subscribers = data.map(s => ({
+                            id: s.id || (Date.now() + Math.random()),
+                            name: s.name || "",
+                            phone: s.phone || "",
+                            note: s.note || "",
+                            customFee: (Number(s.customFee) > 0) ? Math.round(Number(s.customFee)) : 0,
+                            payments: Array.isArray(s.payments) ? s.payments.map(v => Number(v) || 0) : Array(12).fill(0)
+                        }));
+                        saveLocal();
+                        refreshControls();
+                        render();
+                        toast("✔ تم تحميل " + state.subscribers.length + " مشترك");
+                        return true;
+                    }
+                } catch (e) {}
+
+                const parsedLines = parseTextLinesToSubscribers(text);
+                if (parsedLines.length > 0) {
+                    state.subscribers = parsedLines;
+                    saveLocal();
+                    refreshControls();
+                    render();
+                    toast("✔ تم تحميل " + state.subscribers.length + " مشترك");
+                    return true;
+                }
+                return false;
+            }
+
+            document.getElementById("m-open-paste").addEventListener("click", function() {
+                document.getElementById("m-paste-area").value = "";
+                document.getElementById("paste-sheet").style.display = "flex";
+            });
+            document.getElementById("m-cancel-paste").addEventListener("click", function() {
+                document.getElementById("paste-sheet").style.display = "none";
+            });
+            document.getElementById("m-save-paste").addEventListener("click", function() {
+                const txt = document.getElementById("m-paste-area").value;
+                if (!applyImportedRawText(txt)) {
+                    alert("اكتب أو الصق الأسماء أولاً (كل اسم في سطر)");
+                    return;
+                }
+                document.getElementById("paste-sheet").style.display = "none";
+            });
+
+            loadLocal();
+            refreshControls();
+            render();
+        })();
+    </script>
+</body>
+</html>
